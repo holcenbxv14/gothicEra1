@@ -44,6 +44,8 @@ public class gothicEraClass extends ApplicationAdapter {
 	private static final int EQUIP_COLUMNS = 3;
 	private static final int INV_COLUMNS = 5;
 	private static final float INV_FONT_SCALE = 0.75f;
+	private final List<Rectangle> invRects = new ArrayList<Rectangle>();
+	private float invGridTop;
 
 	private ShapeRenderer shapes;
 	private OrthographicCamera camera;
@@ -88,6 +90,7 @@ public class gothicEraClass extends ApplicationAdapter {
 		uiCamera = new OrthographicCamera();
 		uiCamera.setToOrtho(false, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
 		restart();
+		buildInvRects();
 	}
 
 	@Override
@@ -132,7 +135,7 @@ public class gothicEraClass extends ApplicationAdapter {
 		if (spawnTimer > 0) {
 			spawnTimer -= dt;
 		}
-		if (Gdx.input.isKeyJustPressed(Input.Keys.F)) {
+		if (Gdx.input.isKeyJustPressed(Input.Keys.RIGHT)) {
 			Iterator<GroundItem> it = groundItems.iterator();
 			while (it.hasNext()) {
 				GroundItem groundItem = it.next();
@@ -157,7 +160,21 @@ public class gothicEraClass extends ApplicationAdapter {
 			showInventory = !showInventory;
 		}
 		if (showInventory) {
-			drawInventoryPanel();
+			if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
+				float mx = Gdx.input.getX();
+				float my = Gdx.graphics.getHeight() - Gdx.input.getY();
+				for (int i = 0; i < invRects.size(); i++) {
+					if (invRects.get(i).contains(mx, my) && i < inventory.getItems().size()) {
+						Item item = inventory.getItems().get(0);
+						inventory.remove(item);
+						Item replaced = equipment.equip(item);
+						if (replaced != null) {
+							inventory.add(replaced);
+							break;
+						}
+					}
+				}
+			}
 		}
 		if (spawnTimer <= 0 && enemies.size() < MAX_ENEMIES) {
 			spawnEnemy();
@@ -192,7 +209,8 @@ public class gothicEraClass extends ApplicationAdapter {
 		if (shootTimer > 0) {
 			shootTimer -= dt;
 		}
-		if (Gdx.input.isButtonPressed(Input.Buttons.LEFT) && shootTimer <= 0) {
+		if (Gdx.input.isButtonPressed(Input.Buttons.LEFT) && shootTimer <= 0 && !showInventory
+				&& (Gdx.input.getX() < Gdx.graphics.getWidth() * INV_PANEL_RATIO)) {
 			Vector3 mouse = new Vector3(Gdx.input.getX(), Gdx.input.getY(), 0);
 			camera.unproject(mouse);
 			float dirX = mouse.x - player.getCenterX();
@@ -263,6 +281,9 @@ public class gothicEraClass extends ApplicationAdapter {
 		drawPlayerBars();
 		shapes.end();
 		drawHud();
+		if (showInventory) {
+			drawInventoryPanel();
+		}
 		if (choosingUpgrade) {
 			shapes.setProjectionMatrix(uiCamera.combined);
 			shapes.begin(ShapeType.Filled);
@@ -353,18 +374,10 @@ public class gothicEraClass extends ApplicationAdapter {
 		}
 
 		// Celdas de la mochila, pegadas abajo
-		List<Rectangle> invRects = new ArrayList<Rectangle>();
+
 		List<Item> invItems = new ArrayList<Item>();
 		List<Item> stored = inventory.getItems();
-		float invCell = (contentW - (INV_COLUMNS - 1) * INV_GAP) / INV_COLUMNS;
-		int invRows = (INVENTORY_CAPACITY + INV_COLUMNS - 1) / INV_COLUMNS;
-		float invGridTop = INV_PAD + invRows * invCell + (invRows - 1) * INV_GAP;
 		for (int i = 0; i < INVENTORY_CAPACITY; i++) {
-			int col = i % INV_COLUMNS;
-			int row = i / INV_COLUMNS;
-			float x = INV_PAD + col * (invCell + INV_GAP);
-			float y = invGridTop - (row + 1) * invCell - row * INV_GAP;
-			invRects.add(new Rectangle(x, y, invCell, invCell));
 			invItems.add(i < stored.size() ? stored.get(i) : null);
 		}
 
@@ -411,6 +424,21 @@ public class gothicEraClass extends ApplicationAdapter {
 		batch.end();
 	}
 
+	private void buildInvRects() {
+		float contentW = Gdx.graphics.getWidth() * INV_PANEL_RATIO - 2 * INV_PAD;
+		float invCell = (contentW - (INV_COLUMNS - 1) * INV_GAP) / INV_COLUMNS;
+		int invRows = (INVENTORY_CAPACITY + INV_COLUMNS - 1) / INV_COLUMNS;
+		invGridTop = INV_PAD + invRows * invCell + (invRows - 1) * INV_GAP;
+		invRects.clear();
+		for (int i = 0; i < INVENTORY_CAPACITY; i++) {
+			int col = i % INV_COLUMNS;
+			int row = i / INV_COLUMNS;
+			float x = INV_PAD + col * (invCell + INV_GAP);
+			float y = invGridTop - (row + 1) * invCell - row * INV_GAP;
+			invRects.add(new Rectangle(x, y, invCell, invCell));
+		}
+	}
+
 	private void drawCellShape(Rectangle r, Item item) {
 		if (item != null) {
 			Rarity rarity = item.getRarity();
@@ -427,6 +455,7 @@ public class gothicEraClass extends ApplicationAdapter {
 	public void resize(int width, int height) {
 		camera.setToOrtho(false, width, height);
 		uiCamera.setToOrtho(false, width, height);
+		buildInvRects();
 	}
 
 	private void restart() {
