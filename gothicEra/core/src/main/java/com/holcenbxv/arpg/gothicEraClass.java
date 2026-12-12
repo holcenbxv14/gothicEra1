@@ -1,6 +1,7 @@
 package com.holcenbxv.arpg;
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 
 import com.badlogic.gdx.ApplicationAdapter;
@@ -121,14 +122,16 @@ public class gothicEraClass extends ApplicationAdapter {
 			spawnTimer -= dt;
 		}
 		if (Gdx.input.isKeyJustPressed(Input.Keys.F)) {
-			for (GroundItem groundItem : groundItems) {
+			Iterator<GroundItem> ans = groundItems.iterator();
+			for (Iterator iterator = groundItems.iterator(); iterator.hasNext();) {
+				GroundItem groundItem = (GroundItem) iterator.next();
 				if (groundItem.isInRange(player.getCenterX(), player.getCenterY(), PICKUP_RANGE)) {
 					inventory.add(groundItem.getItem());
+					groundItems.remove(groundItem);
 				}
+
 			}
 		}
-		groundItems
-				.removeIf(groundItem -> groundItem.isInRange(player.getCenterX(), player.getCenterY(), PICKUP_RANGE));
 		if (spawnTimer <= 0 && enemies.size() < MAX_ENEMIES) {
 			spawnEnemy();
 			spawnTimer = SPAWN_INTERVAL;
