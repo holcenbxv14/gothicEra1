@@ -1,0 +1,5 @@
+package com.holcenbxv.arpg;
+
+public class StatUpgrade implements Upgrade {
+
+}

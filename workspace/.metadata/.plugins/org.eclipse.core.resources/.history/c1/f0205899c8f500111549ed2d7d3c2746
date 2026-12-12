@@ -1,0 +1,15 @@
+package com.holcenbxv.arpg;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class Inventory {
+	private final List<Item> items = new ArrayList<Item>();
+	private final int capacity;
+
+	public Inventory(List<Item> items, int capacity) {
+		this.items = items;
+		this.capacity = capacity;
+	}
+
+}

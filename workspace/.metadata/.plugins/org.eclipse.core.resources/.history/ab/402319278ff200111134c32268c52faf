@@ -1,0 +1,19 @@
+package com.holcenbxv.arpg;
+
+public class Stat {
+	private final float base;
+	private float flat;
+	private float percent;
+
+	public Stat(float base) {
+
+	}
+
+	public void addFlat(float amount) {
+
+	}
+
+	public void addPercent(float amount) {
+
+	}
+}

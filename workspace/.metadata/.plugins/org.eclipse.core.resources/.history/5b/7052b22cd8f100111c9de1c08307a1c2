@@ -1,0 +1,41 @@
+package com.holcenbxv.arpg;
+
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.math.Rectangle;
+
+public class Enemy {
+	private float x;
+	private float y;
+	private static final float SPEED = 100f;
+	private static final float SIZE = 28f;
+	private Rectangle hitbox;
+
+	public Enemy(float x, float y) {
+		this.x = x;
+		this.y = y;
+		hitbox = new Rectangle(x, y, SIZE, SIZE);
+	}
+
+	public Rectangle getHitbox() {
+		return hitbox;
+	}
+
+	public void update(float dt, float targetX, float targetY) {
+		float dx = targetX - x;
+		float dy = targetY - y;
+		float len = (float) Math.sqrt(dx * dx + dy * dy);
+		if (len > (SPEED * dt)) {
+			dx = dx / len;
+			dy = dy / len;
+			x += (dx * SPEED * dt);
+			y += (dy * SPEED * dt);
+			hitbox.setPosition(x, y);
+		}
+	}
+
+	public void draw(ShapeRenderer shapes) {
+		shapes.setColor(0.8f, 0.1f, 0.1f, 1f);
+		shapes.rect(x, y, SIZE, SIZE);
+	}
+
+}

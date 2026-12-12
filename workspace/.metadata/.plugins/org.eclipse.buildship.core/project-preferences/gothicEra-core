@@ -1,0 +1,12 @@
+#
+#Sat Dec 12 02:22:32 CET 2026
+buildDir=build
+buildScriptPath=build.gradle
+classpath=<?xml version\="1.0" encoding\="UTF-8"?>\n<classpath>\n<classpathentry kind\="lib" path\="C\:/Users/jorge/.gradle/caches/modules-2/files-2.1/com.badlogicgames.gdx/gdx/1.14.2/919153aed4ce12001e86c38ac3dc5cdfe1954898/gdx-1.14.2.jar" sourcepath\="C\:/Users/jorge/.gradle/caches/modules-2/files-2.1/com.badlogicgames.gdx/gdx/1.14.2/fcc3bdafcbf9d57e7b554f21eb096d5027d8d4cc/gdx-1.14.2-sources.jar">\r\n\t<attributes>\r\n\t\t<attribute name\="gradle_used_by_scope" value\="main,test"/>\r\n\t</attributes>\r\n</classpathentry>\r\n<classpathentry kind\="lib" path\="C\:/Users/jorge/.gradle/caches/modules-2/files-2.1/com.badlogicgames.gdx/gdx-jnigen-loader/2.5.2/f35e90affe07c46b4f5e5958a1a4c1820c4890e2/gdx-jnigen-loader-2.5.2.jar" sourcepath\="C\:/Users/jorge/.gradle/caches/modules-2/files-2.1/com.badlogicgames.gdx/gdx-jnigen-loader/2.5.2/2a21b103d03be8d1ed81a021981376615f481cf5/gdx-jnigen-loader-2.5.2-sources.jar">\r\n\t<attributes>\r\n\t\t<attribute name\="gradle_used_by_scope" value\="main,test"/>\r\n\t</attributes>\r\n</classpathentry>\r\n</classpath>\n
+derivedResources=.gradle;build
+gradleVersion=9.9.2
+hasAutoBuildTasks=false
+linkedResources=
+managedBuilders=<?xml version\="1.0" encoding\="UTF-8" standalone\="no"?><commands/>
+managedNatures=org.eclipse.jdt.core.javanature
+subprojectPaths=

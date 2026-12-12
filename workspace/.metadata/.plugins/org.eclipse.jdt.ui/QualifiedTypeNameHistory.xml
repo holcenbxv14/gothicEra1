@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<qualifiedTypeNameHistroy>
+    <fullyQualifiedTypeName name="com.badlogic.gdx.utils.ScreenUtils"/>
+    <fullyQualifiedTypeName name="java.awt.List"/>
+    <fullyQualifiedTypeName name="com.badlogic.gdx.graphics.PerspectiveCamera"/>
+    <fullyQualifiedTypeName name="java.lang.Record"/>
+    <fullyQualifiedTypeName name="java.util.Vector"/>
+    <fullyQualifiedTypeName name="com.badlogic.gdx.math.Vector3"/>
+    <fullyQualifiedTypeName name="com.badlogic.gdx.math.Rectangle"/>
+    <fullyQualifiedTypeName name="com.holcenbxv.arpg.Enemy"/>
+    <fullyQualifiedTypeName name="com.badlogic.gdx.math.MathUtils"/>
+    <fullyQualifiedTypeName name="com.holcenbxv.arpg.Projectile"/>
+    <fullyQualifiedTypeName name="com.holcenbxv.arpg.Enemy.RangedEnemy"/>
+    <fullyQualifiedTypeName name="com.holcenbxv.arpg.Stat"/>
+    <fullyQualifiedTypeName name="java.util.EnumMap"/>
+    <fullyQualifiedTypeName name="java.util.Map"/>
+    <fullyQualifiedTypeName name="com.holcenbxv.arpg.StatType"/>
+    <fullyQualifiedTypeName name="java.lang.Math"/>
+    <fullyQualifiedTypeName name="com.holcenbxv.arpg.Upgrade"/>
+    <fullyQualifiedTypeName name="java.util.Collection"/>
+    <fullyQualifiedTypeName name="java.util.Collections"/>
+    <fullyQualifiedTypeName name="com.holcenbxv.arpg.UpgradePool"/>
+    <fullyQualifiedTypeName name="com.sun.java.swing.action.ApplyAction"/>
+    <fullyQualifiedTypeName name="java.util.function.BiConsumer"/>
+    <fullyQualifiedTypeName name="com.badlogic.gdx.graphics.g2d.BitmapFont"/>
+    <fullyQualifiedTypeName name="com.badlogic.gdx.graphics.g2d.SpriteBatch"/>
+    <fullyQualifiedTypeName name="com.badlogic.gdx.graphics.OrthographicCamera"/>
+    <fullyQualifiedTypeName name="com.badlogic.gdx.Gdx"/>
+    <fullyQualifiedTypeName name="com.badlogic.gdx.Input"/>
+    <fullyQualifiedTypeName name="com.badlogic.gdx.Input.Keys"/>
+    <fullyQualifiedTypeName name="com.badlogic.gdx.graphics.glutils.ShapeRenderer.ShapeType"/>
+    <fullyQualifiedTypeName name="com.badlogic.gdx.graphics.glutils.ShapeRenderer"/>
+    <fullyQualifiedTypeName name="com.holcenbxv.arpg.ItemGenerator"/>
+    <fullyQualifiedTypeName name="com.holcenbxv.arpg.GroundItem"/>
+    <fullyQualifiedTypeName name="com.badlogic.gdx.utils.Array"/>
+    <fullyQualifiedTypeName name="java.lang.LinkageError"/>
+    <fullyQualifiedTypeName name="java.util.List"/>
+    <fullyQualifiedTypeName name="java.util.ArrayList"/>
+</qualifiedTypeNameHistroy>

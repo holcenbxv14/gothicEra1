@@ -1,0 +1,8 @@
+package com.holcenbxv.arpg;
+
+public class GroundItem {
+	private final Item item;
+	private final float x;
+	private final float y;
+	private static final float SIZE = 14f;sd
+}

@@ -1,0 +1,19 @@
+package com.holcenbxv.arpg;
+
+import com.badlogic.gdx.math.Rectangle;
+
+public class Projectile {
+	private float x;
+	private float y;
+	private static final float SPEED = 400f;
+	private static final float SIZE = 8f;
+	private static final float MAX_LIFETIME = 1.5f;
+	private float lifetime = 0f;
+	private Rectangle hitbox;
+
+	public Projectile(float x, float y) {
+		this.x = x;
+		this.y = y;
+	}
+
+}

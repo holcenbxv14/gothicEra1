@@ -1,0 +1,5 @@
+package com.holcenbxv.arpg;
+
+public interface Upgrade {
+	String getName();
+}

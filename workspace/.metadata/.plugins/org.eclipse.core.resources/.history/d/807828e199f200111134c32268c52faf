@@ -1,0 +1,164 @@
+package com.holcenbxv.arpg;
+
+import java.util.List;
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.math.Rectangle;
+import com.holcenbxv.arpg.StatType;
+
+public class Player {
+	public static final float SIZE = 32f;
+	public static final int MAX_HEALTH = 100;
+	private static final float SPEED = 425f;
+	private static final float INVULN_TIME = 1f;
+	private static final float DASH_SPEED = 600f;
+	private static final float DASH_DURATION = 0.2f;
+	private static final float DASH_COOLDOWN = 1f;
+
+	private final Stat speed;
+	private final Map<StatType, Stat> stats;
+
+	private float x;
+	private float y;
+	private int health = MAX_HEALTH;
+	private float damageTimer = 0f;
+	private float dashTimer = 0f;
+	private float dashCooldownTimer = 0f;
+	private float dashDirX = 0f, dashDirY = 0f;
+	private Rectangle hitbox;
+
+	public Player(float x, float y) {
+		this.x = x;
+		this.y = y;
+		this.hitbox = new Rectangle(x, y, SIZE, SIZE);
+		this.speed = new Stat(SPEED);
+	}
+
+	public void update(float dt, List<Rectangle> walls) {
+		if (dashTimer > 0) {
+			dashTimer -= dt;
+		}
+		if (dashCooldownTimer > 0) {
+			dashCooldownTimer -= dt;
+		}
+		if (damageTimer > 0) {
+			damageTimer -= dt;
+		}
+		move(dt, walls);
+	}
+
+	private void move(float dt, List<Rectangle> walls) {
+		float dx = 0;
+		float dy = 0;
+		if (Gdx.input.isKeyPressed(Input.Keys.W)) {
+			dy++;
+		}
+		if (Gdx.input.isKeyPressed(Input.Keys.S)) {
+			dy--;
+		}
+		if (Gdx.input.isKeyPressed(Input.Keys.D)) {
+			dx++;
+		}
+		if (Gdx.input.isKeyPressed(Input.Keys.A)) {
+			dx--;
+		}
+		float len = (float) Math.sqrt(dx * dx + dy * dy);
+		if (len <= 0 && dashTimer <= 0) {
+			return;
+		}
+		if (len > 0) {
+			dx = dx / len;
+			dy = dy / len;
+		}
+		if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE) && dashCooldownTimer <= 0 && dashTimer <= 0 && len > 0) {
+			dashDirX = dx;
+			dashDirY = dy;
+			dashTimer = DASH_DURATION;
+			dashCooldownTimer = DASH_COOLDOWN;
+		}
+		float moveX = dx;
+		float moveY = dy;
+		float moveSpeed = speed.getValue();
+		if (dashTimer > 0) {
+			moveX = dashDirX;
+			moveY = dashDirY;
+			moveSpeed += DASH_SPEED;
+		}
+		float oldX = x;
+		float oldY = y;
+		x += moveX * moveSpeed * dt;
+		hitbox.setPosition(x, y);
+		if (collidesWithWalls(walls)) {
+			x = oldX;
+			hitbox.setPosition(x, y);
+		}
+		y += moveY * moveSpeed * dt;
+		hitbox.setPosition(x, y);
+		if (collidesWithWalls(walls)) {
+			y = oldY;
+			hitbox.setPosition(x, y);
+		}
+	}
+
+	private boolean collidesWithWalls(List<Rectangle> walls) {
+		for (Rectangle wall : walls) {
+			if (hitbox.overlaps(wall)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Devuelve true si el daño se ha aplicado. */
+	public boolean takeDamage(int amount) {
+		if (damageTimer > 0 || dashTimer > 0) {
+			return false;
+		}
+		health -= amount;
+		damageTimer = INVULN_TIME;
+		return true;
+	}
+
+	public boolean isDead() {
+		return health <= 0;
+	}
+
+	public void draw(ShapeRenderer shapes) {
+		if (dashTimer > 0) {
+			shapes.setColor(1f, 0.85f, 0.5f, 1f);
+		} else {
+			shapes.setColor(1f, 0.5f, 0f, 1f);
+		}
+		shapes.rect(x, y, SIZE, SIZE);
+	}
+
+	public float getX() {
+		return x;
+	}
+
+	public float getY() {
+		return y;
+	}
+
+	public float getCenterX() {
+		return x + SIZE / 2;
+	}
+
+	public float getCenterY() {
+		return y + SIZE / 2;
+	}
+
+	public int getHealth() {
+		return health;
+	}
+
+	public Rectangle getHitbox() {
+		return hitbox;
+	}
+
+	public void addSpeedPercent(float amount) {
+		speed.addPercent(amount);
+	}
+}

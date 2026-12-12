@@ -1,0 +1,6 @@
+package com.holcenbxv.arpg;
+
+public class Inventory {
+	private final List<Item> items;
+
+}

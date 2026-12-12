@@ -1,0 +1,325 @@
+package com.holcenbxv.arpg;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import com.badlogic.gdx.ApplicationAdapter;
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
+import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer.ShapeType;
+import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.math.Vector3;
+import com.badlogic.gdx.utils.ScreenUtils;
+
+/**
+ * {@link com.badlogic.gdx.ApplicationListener} implementation shared by all
+ * platforms.
+ */
+public class gothicEraClass extends ApplicationAdapter {
+	private static final int ENEMY_DAMAGE = 10;
+	private static final float SHOOT_COOLDOWN = 0.3f;
+	private static final int PROJECTILE_DAMAGE = 25;
+	private static final float SPAWN_INTERVAL = 0.95f;
+	private static final int MAX_ENEMIES = 100;
+	private static final float SPAWN_DISTANCE = 700f;
+	private static final float SKILL_COOLDOWN = 5f;
+	private static final int SKILL_PROJECTILES = 12;
+	private static final int SKILL_DAMAGE = 15;
+
+	private ShapeRenderer shapes;
+	private OrthographicCamera camera;
+	private Player player;
+	private List<Rectangle> walls;
+	private List<Enemy> enemies;
+	private List<Projectile> projectiles;
+	private List<Projectile> enemyProjectiles;
+	private float shootTimer = 0f;
+	private float spawnTimer = 0f;
+	private float skillTimer = 0f;
+	private UpgradePool upgradePool;
+	private SpriteBatch batch;
+	private BitmapFont font;
+	private OrthographicCamera uiCamera;
+	private boolean choosingUpgrade;
+	private List<Upgrade> options;
+
+	@Override
+	public void create() {
+		walls = new ArrayList<Rectangle>();
+		walls.add(new Rectangle(45, 45, 90, 485));
+		walls.add(new Rectangle(150, 30, 50, 485));
+		walls.add(new Rectangle(1200, 90, 800, 700));
+		walls.add(new Rectangle(20, 400, 9, 89));
+		enemies = new ArrayList<Enemy>();
+		projectiles = new ArrayList<Projectile>();
+		enemyProjectiles = new ArrayList<Projectile>();
+		upgradePool = new UpgradePool();
+		batch = new SpriteBatch();
+		font = new BitmapFont();
+		shapes = new ShapeRenderer();
+		camera = new OrthographicCamera();
+		camera.setToOrtho(false, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+		uiCamera = new OrthographicCamera();
+		uiCamera.setToOrtho(false, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+		restart();
+	}
+
+	@Override
+	public void render() {
+		float dt = Gdx.graphics.getDeltaTime();
+		update(dt);
+		draw();
+	}
+
+	@Override
+	public void dispose() {
+		shapes.dispose();
+		batch.dispose();
+		font.dispose();
+	}
+
+	private void update(float dt) {
+		if (choosingUpgrade) {
+			if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1)) {
+				options.get(0).apply(player);
+				choosingUpgrade = false;
+				options = null;
+			} else if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_2)) {
+				options.get(1).apply(player);
+				choosingUpgrade = false;
+				options = null;
+			} else if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_3)) {
+				options.get(2).apply(player);
+				choosingUpgrade = false;
+				options = null;
+			}
+			return;
+		}
+
+		if (skillTimer > 0) {
+			skillTimer -= dt;
+		}
+		if (Gdx.input.isKeyJustPressed(Input.Keys.E) && skillTimer <= 0) {
+			useSkill();
+		}
+		player.update(dt, walls);
+		if (spawnTimer > 0) {
+			spawnTimer -= dt;
+		}
+		if (spawnTimer <= 0 && enemies.size() < MAX_ENEMIES) {
+			spawnEnemy();
+			spawnTimer = SPAWN_INTERVAL;
+		}
+		for (Enemy enemy : enemies) {
+			if (player.getHitbox().overlaps(enemy.getHitbox())) {
+				player.takeDamage(ENEMY_DAMAGE, DamageType.PHYSICAL);
+			}
+		}
+		for (Projectile eProjectile : enemyProjectiles) {
+			eProjectile.update(dt);
+			if (eProjectile.getHitbox().overlaps(player.getHitbox())
+					&& player.takeDamage(eProjectile.getDamage(), DamageType.PHYSICAL)) {
+				eProjectile.destroy();
+			}
+		}
+		enemyProjectiles.removeIf(eProjectile -> eProjectile.isExpired());
+		if (player.isDead()) {
+			restart();
+			return;
+		}
+		for (Enemy enemy : enemies) {
+			enemy.update(dt, player.getX(), player.getY());
+			Projectile p = enemy.tryShoot();
+			if (p != null) {
+				enemyProjectiles.add(p);
+			}
+		}
+		camera.position.set(player.getCenterX(), player.getCenterY(), 0);
+		camera.update();
+		if (shootTimer > 0) {
+			shootTimer -= dt;
+		}
+		if (Gdx.input.isButtonPressed(Input.Buttons.LEFT) && shootTimer <= 0) {
+			Vector3 mouse = new Vector3(Gdx.input.getX(), Gdx.input.getY(), 0);
+			camera.unproject(mouse);
+			float dirX = mouse.x - player.getCenterX();
+			float dirY = mouse.y - player.getCenterY();
+			float len = (float) Math.sqrt(dirX * dirX + dirY * dirY);
+			if (len > 0) {
+				dirX = dirX / len;
+				dirY = dirY / len;
+				spawnProjectile(dirX, dirY, calculateProjectileDamage());
+				shootTimer = SHOOT_COOLDOWN / player.getAttackSpeed();
+			}
+		}
+		for (Projectile projectile : projectiles) {
+			projectile.update(dt);
+		}
+		for (Projectile projectile : projectiles) {
+			for (Enemy enemy : enemies) {
+				if (projectile.getHitbox().overlaps(enemy.getHitbox())) {
+					enemy.takeDamage(projectile.getDamage());
+					player.leech(projectile.getDamage());
+					projectile.destroy();
+					break;
+				}
+			}
+		}
+		for (Enemy enemy : enemies) {
+			if (enemy.isDead()) {
+				if (player.addExperience(enemy.getXpReward())) {
+					System.out.println("Nivel " + player.getLevel());
+					options = upgradePool.pickRandom(3);
+					choosingUpgrade = true;
+				}
+			}
+		}
+
+		enemies.removeIf(e -> e.isDead());
+		projectiles.removeIf(p -> p.isExpired());
+
+	}
+
+	private void draw() {
+		float w = Gdx.graphics.getWidth();
+		float h = Gdx.graphics.getHeight();
+		ScreenUtils.clear(0.5f, 0.5f, 0.5f, 1f);
+		shapes.setProjectionMatrix(camera.combined);
+		shapes.begin(ShapeRenderer.ShapeType.Filled);
+		for (Rectangle wall : walls) {
+			shapes.setColor(0.35f, 0.35f, 0.4f, 1f);
+			shapes.rect(wall.getX(), wall.getY(), wall.getWidth(), wall.getHeight());
+		}
+		for (Enemy enemy : enemies) {
+			enemy.draw(shapes);
+		}
+		for (Projectile projectile : projectiles) {
+			projectile.draw(shapes);
+		}
+		for (Projectile eProjectile : enemyProjectiles) {
+			eProjectile.draw(shapes);
+		}
+		player.draw(shapes);
+		drawPlayerBars();
+		shapes.end();
+		if (choosingUpgrade) {
+			shapes.setProjectionMatrix(uiCamera.combined);
+			shapes.begin(ShapeType.Filled);
+			float panelX = w / 2 - 250;
+			float panelY = h / 2 - 165;
+			shapes.setColor(0.1f, 0.1f, 0.15f, 1f);
+			shapes.rect(panelX, panelY, 500, 330);
+			shapes.setColor(0.22f, 0.24f, 0.35f, 1f);
+			shapes.rect(panelX + 20, panelY + 190, 460, 60);
+			shapes.setColor(0.22f, 0.24f, 0.35f, 1f);
+			shapes.rect(panelX + 20, panelY + 110, 460, 60);
+			shapes.setColor(0.22f, 0.24f, 0.35f, 1f);
+			shapes.rect(panelX + 20, panelY + 30, 460, 60);
+			shapes.end();
+			batch.setProjectionMatrix(uiCamera.combined);
+			batch.begin();
+			font.draw(batch, "Nivel " + player.getLevel() + ": elige una mejora", panelX + 20, panelY + 305);
+			for (int i = 0; i < 3; i++) {
+				font.draw(batch, (i + 1) + ". " + options.get(i).getName(), panelX + 40,
+						panelY + 30 + (2 - i) * 80 + 38);
+			}
+			batch.end();
+		}
+	}
+
+	private void drawPlayerBars() {
+		float x = player.getX();
+		float y = player.getY();
+		shapes.setColor(0.2f, 0.2f, 0.2f, 1f);
+		shapes.rect(x, y - 10, Player.SIZE, 4);
+		shapes.setColor(0.2f, 0.2f, 0.2f, 1f);
+		shapes.rect(x, y - 16, Player.SIZE, 3);
+		shapes.setColor(0.2f, 0.8f, 0.9f, 1f);
+		shapes.rect(x, y - 16, Player.SIZE * player.getExp() / player.getExperienceToNext(), 3);
+		shapes.setColor(0.3f, 0.5f, 1f, 1f);
+		shapes.rect(x, y - 10, Player.SIZE * (1 - skillTimer / player.applyCooldown(SKILL_COOLDOWN)), 4);
+		shapes.setColor(0.2f, 0.2f, 0.2f, 1f);
+		shapes.rect(x, y + Player.SIZE + 6, Player.SIZE, 5);
+		shapes.setColor(0.2f, 0.8f, 0.2f, 1f);
+		shapes.rect(x, y + Player.SIZE + 6, Player.SIZE * player.getHealth() / player.getMaxHealth(), 5);
+	}
+
+	private void drawHud() {
+		float w = Gdx.graphics.getWidth();
+		float h = Gdx.graphics.getHeight();
+		shapes.setProjectionMatrix(uiCamera.combined);
+		shapes.begin(ShapeType.Filled);
+		shapes.setColor(0.2f, 0.2f, 0.2f, 1f);
+		shapes.rect(20, h - 40, 250, 20);
+		shapes.setColor(0.75f, 0.15f, 0.15f, 1f);
+		shapes.rect(20, h - 40, 250 * player.getHealth() / player.getMaxHealth(), 20);
+		shapes.setColor(0.2f, 0.2f, 0.2f, 1f);
+		shapes.rect(20, h - 56, 250, 8);
+		shapes.setColor(0.3f, 0.6f, 1f, 1f);
+		shapes.rect(20, h - 56, 250 * player.getEnergyShield() / player.getMaxEnergyShield(), 8);
+		shapes.setColor(0.2f, 0.2f, 0.2f, 1f);
+		shapes.rect(0, 0, w, 10);
+		shapes.setColor(0.2f, 0.8f, 0.9f, 1f);
+		shapes.rect(0, 0, w * player.getExp() / player.getExperienceToNext(), 10);
+		shapes.end();
+		batch.setProjectionMatrix(uiCamera.combined);
+		font.draw(batch, "player.getHealth() " + " /100", 28, h - 40 + 17);
+		batch.begin();
+
+	}
+
+	@Override
+	public void resize(int width, int height) {
+		camera.setToOrtho(false, width, height);
+		uiCamera.setToOrtho(false, width, height);
+	}
+
+	private void restart() {
+		player = new Player(300f, 300f);
+		enemies.clear();
+		projectiles.clear();
+		enemyProjectiles.clear();
+		shootTimer = 0;
+		spawnTimer = 0;
+		skillTimer = 0;
+		choosingUpgrade = false;
+	}
+
+	private int calculateProjectileDamage() {
+		return player.rollDamage(PROJECTILE_DAMAGE);
+	}
+
+	private void spawnEnemy() {
+		float angle = MathUtils.random(0f, 360f);
+		float spawnX = player.getCenterX() + SPAWN_DISTANCE * MathUtils.cosDeg(angle);
+		float spawnY = player.getCenterY() + SPAWN_DISTANCE * MathUtils.sinDeg(angle);
+		if (MathUtils.randomBoolean(0.3f)) {
+			enemies.add(new RangedEnemy(spawnX, spawnY));
+		} else {
+			enemies.add(new Enemy(spawnX, spawnY));
+		}
+	}
+
+	private void spawnProjectile(float dirX, float dirY, int damage) {
+		float startX = player.getCenterX() - Projectile.SIZE / 2;
+		float startY = player.getCenterY() - Projectile.SIZE / 2;
+		projectiles.add(new Projectile(startX, startY, dirX, dirY, damage, false));
+	}
+
+	private void useSkill() {
+		for (int i = 0; i < SKILL_PROJECTILES; i++) {
+			float angle = i * 360f / SKILL_PROJECTILES;
+			float dirX = MathUtils.cosDeg(angle);
+			float dirY = MathUtils.sinDeg(angle);
+			spawnProjectile(dirX, dirY, player.rollSkillDamage(SKILL_DAMAGE));
+		}
+		skillTimer = player.applyCooldown(SKILL_COOLDOWN);
+	}
+}
+//cd OneDrive\Desktop\dev\gothicEra
+//.\gradlew.bat lwjgl3:run
