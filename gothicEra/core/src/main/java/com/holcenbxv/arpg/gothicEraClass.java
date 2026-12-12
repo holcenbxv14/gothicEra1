@@ -31,6 +31,8 @@ public class gothicEraClass extends ApplicationAdapter {
 	private static final int SKILL_PROJECTILES = 12;
 	private static final int SKILL_DAMAGE = 15;
 	private static final float DROP_CHANCE = 0.15f;
+	private static final int INVENTORY_CAPACITY = 20;
+	private static final float PICKUP_RANGE = 40f;
 
 	private ShapeRenderer shapes;
 	private OrthographicCamera camera;
@@ -51,6 +53,7 @@ public class gothicEraClass extends ApplicationAdapter {
 	private Equipment equipment;
 	private List<GroundItem> groundItems;
 	private ItemGenerator itemGenerator;
+	private Inventory inventory;
 
 	@Override
 	public void create() {
@@ -117,6 +120,15 @@ public class gothicEraClass extends ApplicationAdapter {
 		if (spawnTimer > 0) {
 			spawnTimer -= dt;
 		}
+		if (Gdx.input.isKeyJustPressed(Input.Keys.F)) {
+			for (GroundItem groundItem : groundItems) {
+				if (groundItem.isInRange(player.getCenterX(), player.getCenterY(), PICKUP_RANGE)) {
+					inventory.add(groundItem.getItem());
+				}
+			}
+		}
+		groundItems
+				.removeIf(groundItem -> groundItem.isInRange(player.getCenterX(), player.getCenterY(), PICKUP_RANGE));
 		if (spawnTimer <= 0 && enemies.size() < MAX_ENEMIES) {
 			spawnEnemy();
 			spawnTimer = SPAWN_INTERVAL;
@@ -292,6 +304,7 @@ public class gothicEraClass extends ApplicationAdapter {
 	private void restart() {
 		player = new Player(300f, 300f);
 		equipment = new Equipment(player);
+		inventory = new Inventory(INVENTORY_CAPACITY);
 		enemies.clear();
 		projectiles.clear();
 		enemyProjectiles.clear();
@@ -333,6 +346,6 @@ public class gothicEraClass extends ApplicationAdapter {
 		skillTimer = player.applyCooldown(SKILL_COOLDOWN);
 	}
 }
-//cd OneDrive\Desktop\dev\gothicEra
+//cd C:\Users\jorge\OneDrive\Desktop\dev\gothicEra1\gothicEra
 //.\gradlew.bat lwjgl3:run
 //C:\Users\Jorge.Perez\Desktop\dev\gothicEra

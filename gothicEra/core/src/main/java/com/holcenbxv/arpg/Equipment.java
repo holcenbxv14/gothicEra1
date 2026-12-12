@@ -32,7 +32,7 @@ public class Equipment {
 	public Item unequip(ItemSlot slot, int index) {
 		List<Item> list = equipped.get(slot);
 		Item replaced = null;
-		if (index <= list.size() || index < 0) {
+		if (index < 0 || index >= list.size()) {
 			return replaced;
 		} else {
 			replaced = list.remove(index);

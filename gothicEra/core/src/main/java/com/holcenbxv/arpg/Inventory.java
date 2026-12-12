@@ -4,24 +4,23 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Inventory {
-	private final List<Item> items;
+	private final List<Item> items = new ArrayList<Item>();
 	private final int capacity;
 
-	public Inventory(List<Item> items, int capacity) {
-		this.items = items;
+	public Inventory(int capacity) {
 		this.capacity = capacity;
 	}
 
 	public boolean add(Item item) {
-		if (items.size() == capacity) {
+		if (items.size() <= capacity) {
 			return false;
 		}
+		items.add(item);
 		return true;
 	}
 
 	public boolean remove(Item item) {
-		items.remove(item);
-		return true;
+		return items.remove(item);
 	}
 
 	public List<Item> getItems() {
