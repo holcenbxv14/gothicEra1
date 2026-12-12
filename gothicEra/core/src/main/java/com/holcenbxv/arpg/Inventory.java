@@ -12,7 +12,7 @@ public class Inventory {
 	}
 
 	public boolean add(Item item) {
-		if (items.size() <= capacity) {
+		if (items.size() >= capacity) {
 			return false;
 		}
 		items.add(item);

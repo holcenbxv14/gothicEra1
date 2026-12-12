@@ -16,6 +16,8 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.ScreenUtils;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.utils.Align;
 
 /**
  * {@link com.badlogic.gdx.ApplicationListener} implementation shared by all
@@ -34,6 +36,14 @@ public class gothicEraClass extends ApplicationAdapter {
 	private static final float DROP_CHANCE = 0.15f;
 	private static final int INVENTORY_CAPACITY = 20;
 	private static final float PICKUP_RANGE = 40f;
+	private static final float INV_PANEL_RATIO = 0.33f;
+	private static final float INV_PAD = 12f;
+	private static final float INV_GAP = 6f;
+	private static final float INV_TITLE_H = 28f;
+	private static final float EQUIP_CELL_H = 44f;
+	private static final int EQUIP_COLUMNS = 3;
+	private static final int INV_COLUMNS = 5;
+	private static final float INV_FONT_SCALE = 0.75f;
 
 	private ShapeRenderer shapes;
 	private OrthographicCamera camera;
@@ -122,15 +132,21 @@ public class gothicEraClass extends ApplicationAdapter {
 			spawnTimer -= dt;
 		}
 		if (Gdx.input.isKeyJustPressed(Input.Keys.F)) {
-			Iterator<GroundItem> ans = groundItems.iterator();
-			for (Iterator iterator = groundItems.iterator(); iterator.hasNext();) {
-				GroundItem groundItem = (GroundItem) iterator.next();
-				if (groundItem.isInRange(player.getCenterX(), player.getCenterY(), PICKUP_RANGE)) {
-					inventory.add(groundItem.getItem());
-					groundItems.remove(groundItem);
+			Iterator<GroundItem> it = groundItems.iterator();
+			while (it.hasNext()) {
+				GroundItem groundItem = it.next();
+				if (groundItem.isInRange(player.getCenterX(), player.getCenterY(), PICKUP_RANGE)
+						&& inventory.add(groundItem.getItem())) {
+					it.remove();
+					break;
 				}
-
 			}
+		}
+		if (Gdx.input.isKeyJustPressed(Input.Keys.G)) {
+			inventory.getItems().isEmpty();
+			Item item = inventory.getItems().get(0);
+			inventory.remove(item);
+			equipment.equip(item);
 		}
 		if (spawnTimer <= 0 && enemies.size() < MAX_ENEMIES) {
 			spawnEnemy();
@@ -296,6 +312,104 @@ public class gothicEraClass extends ApplicationAdapter {
 		font.draw(batch, "Nivel " + player.getLevel(), 10, 28);
 		batch.end();
 
+	}
+
+	private void drawInventoryPanel() {
+		float w = Gdx.graphics.getWidth();
+		float h = Gdx.graphics.getHeight();
+		float panelW = w * INV_PANEL_RATIO;
+		float contentW = panelW - 2 * INV_PAD;
+
+		// Celdas de equipamiento: una por hueco, en el orden de ItemSlot
+		List<Rectangle> equipRects = new ArrayList<Rectangle>();
+		List<Item> equipItems = new ArrayList<Item>();
+		List<String> equipLabels = new ArrayList<String>();
+		float equipCellW = (contentW - (EQUIP_COLUMNS - 1) * INV_GAP) / EQUIP_COLUMNS;
+		float equipTop = h - INV_PAD - INV_TITLE_H;
+		int n = 0;
+		for (ItemSlot slot : ItemSlot.values()) {
+			List<Item> worn = equipment.getEquipped(slot);
+			for (int i = 0; i < slot.getMaxEquipped(); i++) {
+				int col = n % EQUIP_COLUMNS;
+				int row = n / EQUIP_COLUMNS;
+				float x = INV_PAD + col * (equipCellW + INV_GAP);
+				float y = equipTop - (row + 1) * EQUIP_CELL_H - row * INV_GAP;
+				equipRects.add(new Rectangle(x, y, equipCellW, EQUIP_CELL_H));
+				equipItems.add(i < worn.size() ? worn.get(i) : null);
+				equipLabels.add(slot.getDisplayName());
+				n++;
+			}
+		}
+
+		// Celdas de la mochila, pegadas abajo
+		List<Rectangle> invRects = new ArrayList<Rectangle>();
+		List<Item> invItems = new ArrayList<Item>();
+		List<Item> stored = inventory.getItems();
+		float invCell = (contentW - (INV_COLUMNS - 1) * INV_GAP) / INV_COLUMNS;
+		int invRows = (INVENTORY_CAPACITY + INV_COLUMNS - 1) / INV_COLUMNS;
+		float invGridTop = INV_PAD + invRows * invCell + (invRows - 1) * INV_GAP;
+		for (int i = 0; i < INVENTORY_CAPACITY; i++) {
+			int col = i % INV_COLUMNS;
+			int row = i / INV_COLUMNS;
+			float x = INV_PAD + col * (invCell + INV_GAP);
+			float y = invGridTop - (row + 1) * invCell - row * INV_GAP;
+			invRects.add(new Rectangle(x, y, invCell, invCell));
+			invItems.add(i < stored.size() ? stored.get(i) : null);
+		}
+
+		// Pasada 1: formas
+		shapes.setProjectionMatrix(uiCamera.combined);
+		shapes.begin(ShapeType.Filled);
+		shapes.setColor(0.08f, 0.09f, 0.13f, 1f);
+		shapes.rect(0, 0, panelW, h);
+		for (int i = 0; i < equipRects.size(); i++) {
+			drawCellShape(equipRects.get(i), equipItems.get(i));
+		}
+		for (int i = 0; i < invRects.size(); i++) {
+			drawCellShape(invRects.get(i), invItems.get(i));
+		}
+		shapes.end();
+
+		// Pasada 2: textos
+		batch.setProjectionMatrix(uiCamera.combined);
+		batch.begin();
+		font.setColor(Color.WHITE);
+		font.draw(batch, "Equipamiento", INV_PAD, h - INV_PAD);
+		font.draw(batch, "Mochila " + stored.size() + "/" + INVENTORY_CAPACITY, INV_PAD, invGridTop + INV_TITLE_H - 4f);
+		font.getData().setScale(INV_FONT_SCALE);
+		for (int i = 0; i < equipRects.size(); i++) {
+			Rectangle r = equipRects.get(i);
+			Item item = equipItems.get(i);
+			if (item != null) {
+				font.setColor(Color.WHITE);
+				font.draw(batch, item.getName(), r.x + 4, r.y + r.height - 6, r.width - 8, Align.center, true);
+			} else {
+				font.setColor(0.55f, 0.57f, 0.65f, 1f);
+				font.draw(batch, equipLabels.get(i), r.x + 4, r.y + r.height - 6, r.width - 8, Align.center, true);
+			}
+		}
+		font.setColor(Color.WHITE);
+		for (int i = 0; i < invRects.size(); i++) {
+			Item item = invItems.get(i);
+			if (item != null) {
+				Rectangle r = invRects.get(i);
+				font.draw(batch, item.getName(), r.x + 4, r.y + r.height - 6, r.width - 8, Align.center, true);
+			}
+		}
+		font.getData().setScale(1f);
+		batch.end();
+	}
+
+	private void drawCellShape(Rectangle r, Item item) {
+		if (item != null) {
+			Rarity rarity = item.getRarity();
+			shapes.setColor(rarity.getR(), rarity.getG(), rarity.getB(), 1f);
+		} else {
+			shapes.setColor(0.3f, 0.32f, 0.42f, 1f);
+		}
+		shapes.rect(r.x, r.y, r.width, r.height);
+		shapes.setColor(0.14f, 0.15f, 0.2f, 1f);
+		shapes.rect(r.x + 2, r.y + 2, r.width - 4, r.height - 4);
 	}
 
 	@Override
