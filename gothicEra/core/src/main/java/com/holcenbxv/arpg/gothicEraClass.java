@@ -65,6 +65,7 @@ public class gothicEraClass extends ApplicationAdapter {
 	private List<GroundItem> groundItems;
 	private ItemGenerator itemGenerator;
 	private Inventory inventory;
+	private boolean showInventory = false;
 
 	@Override
 	public void create() {
@@ -143,10 +144,20 @@ public class gothicEraClass extends ApplicationAdapter {
 			}
 		}
 		if (Gdx.input.isKeyJustPressed(Input.Keys.G)) {
-			inventory.getItems().isEmpty();
-			Item item = inventory.getItems().get(0);
-			inventory.remove(item);
-			equipment.equip(item);
+			if (!inventory.getItems().isEmpty()) {
+				Item item = inventory.getItems().get(0);
+				inventory.remove(item);
+				Item replaced = equipment.equip(item);
+				if (replaced != null) {
+					inventory.add(replaced);
+				}
+			}
+		}
+		if (Gdx.input.isKeyJustPressed(Input.Keys.I)) {
+			showInventory = !showInventory;
+		}
+		if (showInventory) {
+			drawInventoryPanel();
 		}
 		if (spawnTimer <= 0 && enemies.size() < MAX_ENEMIES) {
 			spawnEnemy();
